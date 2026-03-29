@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SENTINEL · BAM</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0c10;--bg2:#111318;--bg3:#181c24;--bg4:#1f242f;
+  --border:#2a2f3d;--border2:#363d50;
+  --red:#ff3b30;--red2:#ff6b63;--red-dim:rgba(255,59,48,0.12);--red-glow:rgba(255,59,48,0.25);
+  --orange:#ff8c00;--orange-dim:rgba(255,140,0,0.12);
+  --green:#30d158;--green-dim:rgba(48,209,88,0.1);
+  --amber:#ffd60a;--teal:#64d2ff;--teal-dim:rgba(100,210,255,0.1);
+  --text:#e8eaf0;--text2:#7a8099;--text3:#454d63;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);pointer-events:none;z-index:9999;}
+.topnav{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:52px;position:sticky;top:0;z-index:100;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:28px;height:28px;border-radius:4px;background:var(--red-dim);border:1px solid var(--red);display:flex;align-items:center;justify-content:center;}
+.brand-icon::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red),0 0 16px var(--red-glow);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.35;}}
+.brand-name{font-family:var(--mono);font-size:1rem;font-weight:500;color:var(--text);letter-spacing:2px;}
+.brand-version{font-family:var(--mono);font-size:0.62rem;color:var(--text3);}
+.status-pill{font-family:var(--mono);font-size:0.68rem;padding:4px 10px;border-radius:3px;border:1px solid var(--red);color:var(--red);background:var(--red-dim);animation:pb 2s infinite;letter-spacing:1px;}
+@keyframes pb{0%,100%{border-color:var(--red);}50%{border-color:rgba(255,59,48,0.25);}}
+.nav-avatar{width:28px;height:28px;border-radius:3px;background:var(--bg4);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.68rem;color:var(--text2);}
+.nav-right{display:flex;align-items:center;gap:8px;}
+.tabbar{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;}
+.tab{flex:1;min-width:90px;padding:10px 8px;font-family:var(--mono);font-size:0.68rem;letter-spacing:1px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;text-align:center;white-space:nowrap;text-transform:uppercase;}
+.tab:hover{color:var(--text2);}
+.tab.active{color:var(--red);border-bottom-color:var(--red);}
+.page{display:none;padding:14px;max-width:960px;margin:0 auto;}
+.page.active{display:block;}
+.slabel{font-family:var(--mono);font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin:16px 0 8px;display:flex;align-items:center;gap:8px;}
+.slabel::after{content:'';flex:1;height:1px;background:var(--border);}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;margin-bottom:10px;}
+.alert-banner{border:1px solid var(--red);background:var(--red-dim);border-radius:6px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:0.7rem;color:var(--red);letter-spacing:0.3px;}
+.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;box-shadow:0 0 6px var(--red);animation:blink 1.5s infinite;}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:14px;}
+.metric-label{font-family:var(--mono);font-size:0.6rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.metric-num{font-family:var(--mono);font-size:1.8rem;font-weight:500;line-height:1;}
+.metric-tag{font-size:0.68rem;color:var(--text3);margin-top:4px;}
+.m-red{color:var(--red);text-shadow:0 0 12px var(--red-glow);}
+.m-orange{color:var(--orange);}
+.m-green{color:var(--green);}
+.m-teal{color:var(--teal);}
+.heatmap{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:14px;}
+.hm-cell{border-radius:5px;padding:12px;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;border:1px solid transparent;}
+.hm-cell:hover{transform:translateY(-2px);}
+.hm-label{font-family:var(--mono);font-size:0.65rem;color:var(--text2);margin-bottom:4px;}
+.hm-score{font-family:var(--mono);font-size:1.4rem;font-weight:500;line-height:1;}
+.hm-sub{font-family:var(--mono);font-size:0.58rem;margin-top:3px;opacity:0.55;}
+.hm-crit{background:rgba(255,59,48,0.12);border-color:rgba(255,59,48,0.35);color:var(--red);}
+.hm-crit:hover{box-shadow:0 4px 16px rgba(255,59,48,0.2);}
+.hm-warn{background:rgba(255,140,0,0.1);border-color:rgba(255,140,0,0.25);color:var(--orange);}
+.hm-ok{background:rgba(48,209,88,0.07);border-color:rgba(48,209,88,0.18);color:var(--green);}
+.hm-low{background:rgba(100,210,255,0.07);border-color:rgba(100,210,255,0.18);color:var(--teal);}
+.collab-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:all 0.1s;}
+.collab-row:last-child{border-bottom:none;}
+.collab-row:hover{background:var(--bg3);margin:0 -16px;padding:10px 16px;}
+.av{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.68rem;font-weight:500;flex-shrink:0;}
+.av-red{background:rgba(255,59,48,0.15);color:var(--red);border:1px solid rgba(255,59,48,0.3);}
+.av-orange{background:rgba(255,140,0,0.12);color:var(--orange);border:1px solid rgba(255,140,0,0.25);}
+.collab-info{flex:1;min-width:0;}
+.collab-name{font-size:0.82rem;font-weight:500;}
+.collab-role{font-family:var(--mono);font-size:0.6rem;color:var(--text3);}
+.mini-bar{width:50px;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;flex-shrink:0;}
+.mini-fill{height:100%;border-radius:2px;}
+.score-n{font-family:var(--mono);font-size:0.78rem;font-weight:500;min-width:22px;text-align:right;}
+.badge{font-family:var(--mono);font-size:0.58rem;padding:2px 7px;border-radius:3px;flex-shrink:0;}
+.b-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,59,48,0.3);}
+.b-orange{background:var(--orange-dim);color:var(--orange);border:1px solid rgba(255,140,0,0.25);}
+.profile-hero{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden;}
+.profile-hero::before{content:'';position:absolute;top:0;right:0;width:200px;height:200px;background:radial-gradient(circle,rgba(255,59,48,0.07) 0%,transparent 70%);pointer-events:none;}
+.ph-top{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.ph-av{width:44px;height:44px;border-radius:5px;background:rgba(255,59,48,0.15);color:var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.85rem;font-weight:500;border:1px solid rgba(255,59,48,0.4);}
+.ph-name{font-size:1rem;font-weight:500;}
+.ph-role{font-family:var(--mono);font-size:0.63rem;color:var(--text3);margin-top:2px;}
+.ph-score{font-family:var(--mono);font-size:3rem;font-weight:500;color:var(--red);line-height:1;text-shadow:0 0 20px var(--red-glow);}
+.ph-score-sub{font-family:var(--mono);font-size:0.63rem;color:var(--text3);}
+.ph-trend{font-family:var(--mono);font-size:0.65rem;color:var(--red2);margin-top:3px;}
+.signals{display:flex;flex-direction:column;gap:10px;}
+.sig-row{display:flex;align-items:center;gap:10px;}
+.sig-name{font-family:var(--mono);font-size:0.65rem;color:var(--text2);width:120px;flex-shrink:0;}
+.sig-track{flex:1;background:var(--bg4);border-radius:2px;height:6px;overflow:hidden;}
+.sig-fill{height:100%;border-radius:2px;}
+.sig-val{font-family:var(--mono);font-size:0.65rem;font-weight:500;min-width:44px;text-align:right;}
+.trend-svg{width:100%;height:80px;}
+.sim-hero{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:18px;margin-bottom:12px;text-align:center;position:relative;overflow:hidden;}
+.sim-hero::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;height:200px;background:radial-gradient(circle,rgba(255,59,48,0.05) 0%,transparent 70%);}
+.sim-score{font-family:var(--mono);font-size:4rem;font-weight:500;color:var(--red);line-height:1;text-shadow:0 0 30px var(--red-glow);transition:all 0.5s;}
+.sim-score.safe{color:var(--green);text-shadow:0 0 20px rgba(48,209,88,0.3);}
+.sim-score.warn{color:var(--orange);text-shadow:none;}
+.sim-meta{font-family:var(--mono);font-size:0.6rem;color:var(--text3);letter-spacing:1px;margin-top:6px;}
+.sim-change{font-family:var(--mono);font-size:0.72rem;margin-top:6px;min-height:20px;transition:color 0.3s;}
+.sim-bar-wrap{margin:10px 0 14px;}
+.sim-bar-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-bottom:5px;}
+.sim-bar-track{background:var(--bg4);border-radius:2px;height:8px;overflow:hidden;}
+.sim-bar-fill{height:100%;border-radius:2px;background:var(--red);transition:width 0.6s ease,background 0.4s;}
+.action-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.action-item{background:var(--bg2);border:1px solid var(--border);border-radius:5px;padding:12px;cursor:pointer;transition:all 0.15s;}
+.action-item:hover{border-color:var(--border2);background:var(--bg3);}
+.action-item.selected{border-color:var(--teal);background:var(--teal-dim);}
+.action-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;}
+.action-name{font-size:0.82rem;font-weight:500;}
+.impact-tag{font-family:var(--mono);font-size:0.6rem;padding:2px 8px;border-radius:3px;}
+.imp-high{background:rgba(48,209,88,0.1);color:var(--green);border:1px solid rgba(48,209,88,0.25);}
+.imp-mid{background:rgba(255,140,0,0.1);color:var(--orange);border:1px solid rgba(255,140,0,0.2);}
+.imp-low{background:var(--bg4);color:var(--text3);border:1px solid var(--border);}
+.action-desc{font-size:0.72rem;color:var(--text2);line-height:1.4;}
+.result-card{border:1px solid var(--teal);background:var(--teal-dim);border-radius:5px;padding:12px;margin-bottom:10px;}
+.result-label{font-family:var(--mono);font-size:0.6rem;color:var(--teal);letter-spacing:1px;margin-bottom:4px;}
+.result-text{font-size:0.78rem;color:var(--text);line-height:1.5;}
+.btn{width:100%;padding:11px;border-radius:5px;font-size:0.82rem;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);transition:all 0.15s;}
+.btn-red{background:var(--red);color:#fff;}
+.btn-red:hover{background:var(--red2);}
+.btn-teal{background:rgba(100,210,255,0.15);color:var(--teal);border:1px solid rgba(100,210,255,0.3);}
+.btn-teal:hover{background:rgba(100,210,255,0.22);}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);}
+.success-wrap{text-align:center;padding:28px 16px;}
+.success-ring{width:64px;height:64px;border-radius:50%;border:2px solid var(--green);background:rgba(48,209,88,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:1.5rem;box-shadow:0 0 20px rgba(48,209,88,0.2);}
+.success-title{font-family:var(--mono);font-size:0.9rem;color:var(--green);letter-spacing:1px;margin-bottom:8px;}
+.success-sub{font-size:0.78rem;color:var(--text2);line-height:1.6;max-width:300px;margin:0 auto;}
+@media(min-width:600px){
+  .metrics{grid-template-columns:repeat(4,1fr);}
+  .heatmap{grid-template-columns:repeat(4,1fr);}
+  .page{padding:20px 24px;}
+}
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="brand">
+    <div class="brand-icon"></div>
+    <div>
+      <div class="brand-name">SENTINEL</div>
+      <div class="brand-version">v1.0 · BAM TYC</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span class="status-pill">⚠ 3 ALERTAS</span>
+    <div class="nav-avatar">FG</div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <div class="tab active" onclick="goTab('t1',this)">Overview</div>
+  <div class="tab" onclick="goTab('t2',this)">Perfil</div>
+  <div class="tab" onclick="goTab('t3',this)">ActionSim</div>
+</div>
+
+<!-- TAB 1 -->
+<div class="page active" id="t1">
+  <div class="alert-banner">
+    <div class="alert-dot"></div>
+    <span>ALERTA S13 — 3 colaboradores superaron umbral 75. Intervención recomendada ≤ 5 días hábiles.</span>
+  </div>
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Crítico</div><div class="metric-num m-red">03</div><div class="metric-tag">↑ +1 esta semana</div></div>
+    <div class="metric"><div class="metric-label">En watch</div><div class="metric-num m-orange">07</div><div class="metric-tag">→ Sin cambio</div></div>
+    <div class="metric"><div class="metric-label">Estables</div><div class="metric-num m-green">24</div><div class="metric-tag">↑ +2 esta semana</div></div>
+    <div class="metric"><div class="metric-label">Score promedio</div><div class="metric-num m-teal">41</div><div class="metric-tag">↑ +3 vs mes anterior</div></div>
+  </div>
+  <div class="slabel">OrgRadar · Mapa de calor por área</div>
+  <div class="heatmap">
+    <div class="hm-cell hm-crit" onclick="goTab('t2',document.querySelectorAll('.tab')[1])"><div class="hm-label">Banca digital</div><div class="hm-score">74</div><div class="hm-sub">4 personas</div></div>
+    <div class="hm-cell hm-crit"><div class="hm-label">Atención cliente</div><div class="hm-score">69</div><div class="hm-sub">7 personas</div></div>
+    <div class="hm-cell hm-warn"><div class="hm-label">Créditos</div><div class="hm-score">58</div><div class="hm-sub">8 personas</div></div>
+    <div class="hm-cell hm-warn"><div class="hm-label">Cumplimiento</div><div class="hm-score">52</div><div class="hm-sub">5 personas</div></div>
+    <div class="hm-cell hm-warn"><div class="hm-label">Tecnología</div><div class="hm-score">47</div><div class="hm-sub">6 personas</div></div>
+    <div class="hm-cell hm-ok"><div class="hm-label">Operaciones</div><div class="hm-score">33</div><div class="hm-sub">9 personas</div></div>
+    <div class="hm-cell hm-ok"><div class="hm-label">Recursos humanos</div><div class="hm-score">28</div><div class="hm-sub">6 personas</div></div>
+    <div class="hm-cell hm-low"><div class="hm-label">Tesorería</div><div class="hm-score">21</div><div class="hm-sub">3 personas</div></div>
+  </div>
+  <div class="slabel">Colaboradores · Alerta activa</div>
+  <div class="card" style="padding:8px 16px;">
+    <div class="collab-row" onclick="goTab('t2',document.querySelectorAll('.tab')[1])">
+      <div class="av av-red">AM</div><div class="collab-info"><div class="collab-name">Andrea Molina</div><div class="collab-role">Analista BI · Banca digital</div></div>
+      <div class="mini-bar"><div class="mini-fill" style="width:82%;background:var(--red);"></div></div><span class="score-n" style="color:var(--red);">82</span><span class="badge b-red">CRIT</span>
+    </div>
+    <div class="collab-row">
+      <div class="av av-red">LP</div><div class="collab-info"><div class="collab-name">Laura Pérez</div><div class="collab-role">Analista crédito · Créditos</div></div>
+      <div class="mini-bar"><div class="mini-fill" style="width:79%;background:var(--red);"></div></div><span class="score-n" style="color:var(--red);">79</span><span class="badge b-red">CRIT</span>
+    </div>
+    <div class="collab-row">
+      <div class="av av-orange">MR</div><div class="collab-info"><div class="collab-name">Mario Rodríguez</div><div class="collab-role">Ejecutivo cuenta · Créditos</div></div>
+      <div class="mini-bar"><div class="mini-fill" style="width:74%;background:var(--orange);"></div></div><span class="score-n" style="color:var(--orange);">74</span><span class="badge b-orange">WATCH</span>
+    </div>
+    <div class="collab-row">
+      <div class="av av-orange">JM</div><div class="collab-info"><div class="collab-name">José Morales</div><div class="collab-role">Of. cumplimiento · Cumplimiento</div></div>
+      <div class="mini-bar"><div class="mini-fill" style="width:62%;background:var(--orange);"></div></div><span class="score-n" style="color:var(--orange);">62</span><span class="badge b-orange">WATCH</span>
+    </div>
+  </div>
+  <button class="btn btn-red" style="margin-top:4px;" onclick="goTab('t3',document.querySelectorAll('.tab')[2])">Abrir ActionSim →</button>
+</div>
+
+<!-- TAB 2 -->
+<div class="page" id="t2">
+  <div class="profile-hero">
+    <div class="ph-top">
+      <div class="ph-av">AM</div>
+      <div><div class="ph-name">Andrea Molina</div><div class="ph-role">Analista BI · Banca Digital · 2 años en BAM</div></div>
+    </div>
+    <div style="display:flex;align-items:baseline;gap:8px;">
+      <div class="ph-score">82</div>
+      <div><div class="ph-score-sub">RiskScore · horizonte 90 días</div><div class="ph-trend">↑ +12 pts en 4 semanas — escalada acelerada</div></div>
+    </div>
+  </div>
+  <div class="slabel">Señales detectadas · ShadowLoad + RiskScore</div>
+  <div class="card">
+    <div class="signals">
+      <div class="sig-row"><span class="sig-name">Ausentismo</span><div class="sig-track"><div class="sig-fill" style="width:88%;background:var(--red);"></div></div><span class="sig-val" style="color:var(--red);">+40%</span></div>
+      <div class="sig-row"><span class="sig-name">Vacaciones acum.</span><div class="sig-track"><div class="sig-fill" style="width:80%;background:var(--red);"></div></div><span class="sig-val" style="color:var(--red);">18 días</span></div>
+      <div class="sig-row"><span class="sig-name">Horas fuera horario</span><div class="sig-track"><div class="sig-fill" style="width:68%;background:var(--orange);"></div></div><span class="sig-val" style="color:var(--orange);">Alto</span></div>
+      <div class="sig-row"><span class="sig-name">Qualtrics clima</span><div class="sig-track"><div class="sig-fill" style="width:61%;background:var(--orange);"></div></div><span class="sig-val" style="color:var(--orange);">6.1/10</span></div>
+      <div class="sig-row"><span class="sig-name">Desempeño</span><div class="sig-track"><div class="sig-fill" style="width:42%;background:var(--green);"></div></div><span class="sig-val" style="color:var(--green);">Normal</span></div>
+      <div class="sig-row"><span class="sig-name">Sin movimiento</span><div class="sig-track"><div class="sig-fill" style="width:90%;background:var(--red);"></div></div><span class="sig-val" style="color:var(--red);">18 meses</span></div>
+    </div>
+  </div>
+  <div class="slabel">Tendencia RiskScore · S6 → S13</div>
+  <div class="card">
+    <svg class="trend-svg" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff3b30" stop-opacity="0.3"/><stop offset="100%" stop-color="#ff3b30" stop-opacity="0"/></linearGradient></defs>
+      <line x1="20" y1="16" x2="310" y2="16" stroke="#2a2f3d" stroke-width="0.5"/>
+      <line x1="20" y1="40" x2="310" y2="40" stroke="#2a2f3d" stroke-width="0.5"/>
+      <line x1="20" y1="64" x2="310" y2="64" stroke="#2a2f3d" stroke-width="0.5"/>
+      <text x="2" y="19" font-size="8" fill="#454d63" font-family="IBM Plex Mono,monospace">100</text>
+      <text x="5" y="43" font-size="8" fill="#454d63" font-family="IBM Plex Mono,monospace">50</text>
+      <text x="8" y="67" font-size="8" fill="#454d63" font-family="IBM Plex Mono,monospace">0</text>
+      <path d="M28,62 L70,58 L112,52 L154,48 L196,44 L238,34 L280,22 L310,14 L310,72 L28,72 Z" fill="url(#g1)"/>
+      <polyline points="28,62 70,58 112,52 154,48 196,44 238,34 280,22 310,14" fill="none" stroke="#ff3b30" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="28" cy="62" r="2.5" fill="#ff3b30"/>
+      <circle cx="70" cy="58" r="2.5" fill="#ff3b30"/>
+      <circle cx="112" cy="52" r="2.5" fill="#ff3b30"/>
+      <circle cx="154" cy="48" r="2.5" fill="#ff3b30"/>
+      <circle cx="196" cy="44" r="2.5" fill="#ff3b30"/>
+      <circle cx="238" cy="34" r="2.5" fill="#ff3b30"/>
+      <circle cx="280" cy="22" r="2.5" fill="#ff3b30"/>
+      <circle cx="310" cy="14" r="4" fill="#ff3b30" stroke="#111318" stroke-width="1.5"/>
+      <text x="22" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S6</text>
+      <text x="64" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S7</text>
+      <text x="106" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S8</text>
+      <text x="148" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S9</text>
+      <text x="188" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S10</text>
+      <text x="230" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S11</text>
+      <text x="272" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S12</text>
+      <text x="302" y="76" font-size="7" fill="#454d63" font-family="IBM Plex Mono,monospace">S13</text>
+    </svg>
+    <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:6px;">Score: 38 → 82 en 8 semanas. Patrón de escalada no lineal.</div>
+  </div>
+  <div class="slabel">Causa raíz · OrgRadar</div>
+  <div class="card" style="border-color:rgba(255,140,0,0.3);background:rgba(255,140,0,0.04);">
+    <div style="font-family:var(--mono);font-size:0.67rem;color:var(--text2);line-height:1.8;">Estancamiento de carrera (18 meses sin movimiento) + carga elevada fuera de horario.<br>Sin plan de desarrollo en SuccessFactors.<br>OrgRadar: Banca Digital score 74 — área en riesgo sistémico.</div>
+  </div>
+  <button class="btn btn-red" onclick="goTab('t3',document.querySelectorAll('.tab')[2])">Simular intervención →</button>
+</div>
+
+<!-- TAB 3 -->
+<div class="page" id="t3">
+  <div class="sim-hero">
+    <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);letter-spacing:2px;margin-bottom:4px;">ACTIONSIM · SOFÍA CHANG</div>
+    <div class="sim-score" id="simScore">82</div>
+    <div class="sim-meta">RISKAMORE ACTUAL · HORIZONTE 90 DÍAS</div>
+    <div class="sim-change" id="simChange" style="color:var(--text3);">_ selecciona una intervención</div>
+  </div>
+  <div class="sim-bar-wrap">
+    <div class="sim-bar-label"><span>Riesgo proyectado</span><span id="simPct">82%</span></div>
+    <div class="sim-bar-track"><div class="sim-bar-fill" id="simBar" style="width:82%;"></div></div>
+  </div>
+  <div class="slabel">Intervenciones disponibles</div>
+  <div class="action-list">
+    <div class="action-item" onclick="sim(this,28,'Impacto alto — aborda la causa raíz. Score proyectado: 54. Rompe 18 meses de estancamiento.')">
+      <div class="action-top"><span class="action-name">Movimiento interno</span><span class="impact-tag imp-high">↓ ~28 pts</span></div>
+      <div class="action-desc">Oferta de posición en otra área acorde al perfil. Máximo impacto posible.</div>
+    </div>
+    <div class="action-item" onclick="sim(this,20,'Impacto alto — claridad de carrera reduce incertidumbre. Score proyectado: 62.')">
+      <div class="action-top"><span class="action-name">Activar plan de desarrollo</span><span class="impact-tag imp-high">↓ ~20 pts</span></div>
+      <div class="action-desc">Plan con hitos en SuccessFactors, visible y accionable para el colaborador.</div>
+    </div>
+    <div class="action-item" onclick="sim(this,14,'Impacto medio — reduce ShadowLoad inmediatamente. Score proyectado: 68.')">
+      <div class="action-top"><span class="action-name">Autorizar vacaciones pendientes</span><span class="impact-tag imp-mid">↓ ~14 pts</span></div>
+      <div class="action-desc">Gestionar 18 días acumulados. Reduce carga invisible detectada por S3.</div>
+    </div>
+    <div class="action-item" onclick="sim(this,10,'Impacto medio — abre canal de comunicación directo. Score proyectado: 72.')">
+      <div class="action-top"><span class="action-name">Conversación con líder</span><span class="impact-tag imp-mid">↓ ~10 pts</span></div>
+      <div class="action-desc">Protocolo 72h con guía estructurada de preguntas para el líder.</div>
+    </div>
+    <div class="action-item" onclick="sim(this,5,'Impacto bajo — complementa otras acciones. Score proyectado: 77.')">
+      <div class="action-top"><span class="action-name">Formulario de bienestar</span><span class="impact-tag imp-low">↓ ~5 pts</span></div>
+      <div class="action-desc">Canal de escucha confidencial. Ideal como primera intervención.</div>
+    </div>
+  </div>
+  <div id="simResult" style="display:none;">
+    <div class="result-card"><div class="result-label">// PROYECCIÓN ACTIONSIM</div><div class="result-text" id="simResultText"></div></div>
+    <button class="btn btn-teal" onclick="confirmSim()">Confirmar y ejecutar intervención ↗</button>
+  </div>
+  <div id="simSuccess" style="display:none;">
+    <div class="card"><div class="success-wrap">
+      <div class="success-ring">✓</div>
+      <div class="success-title">INTERVENCIÓN REGISTRADA</div>
+      <div class="success-sub">Notificación enviada a Francisco González. SENTINEL monitoreará el score durante las próximas 2 semanas.</div>
+      <button class="btn btn-ghost" style="margin-top:16px;width:auto;padding:9px 20px;" onclick="resetSim()">Simular otra acción</button>
+    </div></div>
+  </div>
+</div>
+
+<script>
+function goTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+let sel=null;
+function sim(el,pts,msg){
+  if(sel)sel.classList.remove('selected');
+  el.classList.add('selected');sel=el;
+  const ns=Math.max(0,82-pts);
+  const sc=document.getElementById('simScore');
+  const bar=document.getElementById('simBar');
+  sc.textContent=ns;
+  document.getElementById('simPct').textContent=ns+'%';
+  bar.style.width=ns+'%';
+  if(ns<40){sc.className='sim-score safe';bar.style.background='var(--green)';}
+  else if(ns<60){sc.className='sim-score warn';bar.style.background='var(--orange)';}
+  else{sc.className='sim-score';bar.style.background='var(--red)';}
+  const ch=document.getElementById('simChange');
+  ch.style.color='var(--green)';
+  ch.textContent='↓ reducción de '+pts+' pts — nuevo score: '+ns;
+  document.getElementById('simResultText').textContent=msg;
+  document.getElementById('simResult').style.display='block';
+  document.getElementById('simSuccess').style.display='none';
+}
+function confirmSim(){
+  document.getElementById('simResult').style.display='none';
+  document.getElementById('simSuccess').style.display='block';
+}
+function resetSim(){
+  if(sel)sel.classList.remove('selected');sel=null;
+  const sc=document.getElementById('simScore');
+  sc.textContent='82';sc.className='sim-score';
+  document.getElementById('simPct').textContent='82%';
+  const bar=document.getElementById('simBar');
+  bar.style.width='82%';bar.style.background='var(--red)';
+  const ch=document.getElementById('simChange');
+  ch.textContent='_ selecciona una intervención';ch.style.color='var(--text3)';
+  document.getElementById('simResult').style.display='none';
+  document.getElementById('simSuccess').style.display='none';
+}
+</script>
+</body>
+</html>
